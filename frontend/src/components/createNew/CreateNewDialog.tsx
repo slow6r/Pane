@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent as Rea
 import { ChevronDown, ChevronLeft, FileImage, Paperclip, X } from 'lucide-react';
 import { CONFIGURED_AGENT_IDS } from '../../../../shared/agents';
 import type { AgentFarmProfileList } from '../../../../shared/types/agentFarmProfiles';
-import type { CustomCommandResume } from '../../../../shared/types/customCommandResume';
 import { LOCAL_MACHINE_ID } from '../../../../shared/types/machineConnections';
 import { nextOrchestrationSessionName, type OrchestrationSessionCreateInput } from '../../../../shared/types/orchestrationSession';
 import type { ProjectEnvironment } from '../../../../shared/types/panels';
@@ -37,6 +36,7 @@ import { openAfterSwitch, openCreatedSession } from '../../utils/openAfterSwitch
 import { sessionChoiceInput, sessionChoices, type SessionChoice } from '../../utils/sessionChoices';
 import { profileDisplayName } from '../../utils/profileAvatar';
 import { defaultLaunch } from '../CreateOrchestrationSessionDialog';
+import { settingsResume } from './sessionResume';
 import { CreatePaneForm, type CreatePaneFooterState } from '../CreateSessionDialog';
 import type { NewDialogProps } from '../NewDialog';
 import { SessionLaunchFields } from '../SessionLaunchFields';
@@ -121,7 +121,6 @@ interface SessionSettings {
   goal: string;
   startPinned: boolean;
   launchCommand: string;
-  customResume: CustomCommandResume | null;
   profile: string;
   wslDistribution: string;
 }
@@ -130,7 +129,7 @@ function initialSettings(config: AppConfig | null): SessionSettings {
   return {
     goal: '',
     startPinned: config?.defaultSessionPinned ?? false,
-    ...defaultLaunch(config, config?.defaultOrchestratorAgent ?? DEFAULT_PANE_CHAT_AGENT),
+    launchCommand: defaultLaunch(config, config?.defaultOrchestratorAgent ?? DEFAULT_PANE_CHAT_AGENT).launchCommand,
     profile: config?.defaultSessionProfile ?? DEFAULT_SESSION_PROFILE,
     wslDistribution: '',
   };
@@ -286,7 +285,8 @@ export function CreateNewDialog({ projects, defaultProjectId, machines: entries,
       isPinned: settings.startPinned,
       goal: settings.goal.trim() || undefined,
       launchCommand: settings.launchCommand,
-      customResume: settings.customResume,
+      // No resume options here (build 8): a custom command's template comes from Settings.
+      customResume: settingsResume(config, settings.launchCommand),
       profile: settings.profile,
     };
     if (wsl) {
@@ -318,7 +318,6 @@ export function CreateNewDialog({ projects, defaultProjectId, machines: entries,
       const defaults: Partial<AppConfig> = {};
       if (!to.profileRef && input.agent && config?.defaultOrchestratorAgent !== input.agent) defaults.defaultOrchestratorAgent = input.agent;
       if (launchEdited.current && (config?.defaultSessionCommand ?? '') !== settings.launchCommand) defaults.defaultSessionCommand = settings.launchCommand;
-      if (launchEdited.current && JSON.stringify(config?.defaultSessionResume ?? null) !== JSON.stringify(settings.customResume)) defaults.defaultSessionResume = settings.customResume;
       if (Object.keys(defaults).length > 0) void updateConfig(defaults).catch(() => undefined);
       if (sendImages) {
         try {
@@ -508,9 +507,8 @@ export function CreateNewDialog({ projects, defaultProjectId, machines: entries,
       <div className="space-y-3">
         <div className="text-sm font-medium text-text-primary">Launch command and behavior</div>
         <p className="text-xs text-text-secondary">For a Session that starts an agent on its own; a profile brings its own launch.</p>
+        <p className="text-xs text-text-secondary" data-testid="create-new-resume-note">Pane resumes chat Sessions by itself. A custom command that needs a resume template takes it from Settings › AI Agents › Session defaults.</p>
         <SessionLaunchFields
-          resume={settings.customResume}
-          onResumeChange={value => { launchEdited.current = true; setSettings(current => ({ ...current, customResume: value })); }}
           command={settings.launchCommand}
           profile={settings.profile}
           customCommands={config?.customCommands}

@@ -83,9 +83,13 @@ open **Create New** instead of the dialogs below. It asks, in order:
 
 **Create session** has a menu that switches it to **Create pane** (the project,
 base branch and Pane name), and Create New opens in that mode next time.
-**More options** holds every setting the old dialogs had: for a Session, what
-it's for, Start pinned, Run agent in (WSL), and the launch command and behavior;
-for a Pane, Start pinned, Use worktree and the number of Panes. **Back** returns.
+**More options** holds the old dialogs' settings: for a Session, what it's for,
+Start pinned, Run agent in (WSL), and the launch command and behavior; for a
+Pane, Start pinned, Use worktree and the number of Panes. **Back** returns.
+Create New has no resume options: Pane reconnects a chat Session itself, and
+Agent Farm resumes a profile or plain Claude or Codex. A custom launch command
+takes its resume template from Settings (a saved custom command's own, or
+**Settings › AI Agents › Session defaults** for the default command).
 A project's `+` still opens New Pane for that project.
 
 Session rows show the profile's avatar at the row's left padding (a profile's
@@ -265,8 +269,9 @@ not stored.
 
 ## Resuming custom launchers
 
-Use **Enable custom command resume** in Session launch settings or a saved custom
-command's editor. This is an explicit contract, independent of executable names.
+Use **Enable custom command resume** in Session launch settings (Settings › AI
+Agents › Session defaults, or the Create Session dialog with Profiles off) or a
+saved custom command's editor. This is an explicit contract, independent of executable names.
 Agent Farm is the one exception, described in [Agent Farm](#agent-farm) below.
 Choose a session ID source and provide first-launch and resume templates:
 
